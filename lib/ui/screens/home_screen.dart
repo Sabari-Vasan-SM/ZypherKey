@@ -15,10 +15,10 @@ class HomeScreen extends ConsumerStatefulWidget {
 class _HomeScreenState extends ConsumerState<HomeScreen> {
   final TextEditingController _searchController = TextEditingController();
 
-  void _addPassword() {
-    final titleCtrl = TextEditingController();
-    final userCtrl = TextEditingController();
-    final passCtrl = TextEditingController();
+  void _showPasswordDialog({PasswordEntry? existingEntry}) {
+    final titleCtrl = TextEditingController(text: existingEntry?.title ?? '');
+    final userCtrl = TextEditingController(text: existingEntry?.username ?? '');
+    final passCtrl = TextEditingController(text: existingEntry?.password ?? '');
 
     showModalBottomSheet(
       context: context,
@@ -34,9 +34,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Text(
-                'Add Password',
-                style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+              Text(
+                existingEntry == null ? 'Add Password' : 'Edit Password',
+                style: const TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
               const SizedBox(height: 16),
               TextField(
@@ -54,23 +57,33 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               TextField(
                 controller: passCtrl,
                 decoration: const InputDecoration(labelText: 'Password'),
-                obscureText: true,
+                obscureText: false, // Better UX for editing directly
               ),
               const SizedBox(height: 16),
               FilledButton(
                 onPressed: () {
                   final entry = PasswordEntry(
-                    id: DateTime.now().millisecondsSinceEpoch.toString(),
+                    id:
+                        existingEntry?.id ??
+                        DateTime.now().millisecondsSinceEpoch.toString(),
                     title: titleCtrl.text,
                     username: userCtrl.text,
                     password: passCtrl.text,
-                    createdAt: DateTime.now(),
+                    createdAt: existingEntry?.createdAt ?? DateTime.now(),
                     updatedAt: DateTime.now(),
                   );
-                  ref.read(passwordListProvider.notifier).addPassword(entry);
+
+                  if (existingEntry == null) {
+                    ref.read(passwordListProvider.notifier).addPassword(entry);
+                  } else {
+                    ref
+                        .read(passwordListProvider.notifier)
+                        .updatePassword(entry);
+                  }
+
                   Navigator.pop(context);
                 },
-                child: const Text('Save'),
+                child: Text(existingEntry == null ? 'Save' : 'Update'),
               ),
               const SizedBox(height: 24),
             ],
@@ -103,19 +116,49 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         ],
       ),
       body: ListView.builder(
+        padding: const EdgeInsets.all(8.0),
         itemCount: passwords.length,
         itemBuilder: (context, index) {
           final p = passwords[index];
-          return ListTile(
-            title: Text(p.title),
-            subtitle: Text(p.username),
-            trailing: const Icon(Icons.copy),
-            onTap: () {},
+          return Card(
+            elevation: 2,
+            margin: const EdgeInsets.symmetric(vertical: 6.0, horizontal: 4.0),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: ListTile(
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: 8,
+              ),
+              leading: CircleAvatar(
+                backgroundColor: Theme.of(context).colorScheme.primaryContainer,
+                child: Text(
+                  p.title.isNotEmpty ? p.title[0].toUpperCase() : '?',
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onPrimaryContainer,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+              title: Text(
+                p.title,
+                style: const TextStyle(fontWeight: FontWeight.bold),
+              ),
+              subtitle: Text(p.username),
+              trailing: IconButton(
+                icon: const Icon(Icons.edit),
+                onPressed: () => _showPasswordDialog(existingEntry: p),
+              ),
+              onTap: () {
+                // Copy to clipboard or show details
+              },
+            ),
           );
         },
       ),
       floatingActionButton: FloatingActionButton(
-        onPressed: _addPassword,
+        onPressed: () => _showPasswordDialog(),
         child: const Icon(Icons.add),
       ),
     );

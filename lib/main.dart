@@ -41,7 +41,7 @@ class MyApp extends ConsumerWidget {
             colorScheme: darkColorScheme,
             useMaterial3: true,
           ),
-          themeMode: settings.isDarkMode ? ThemeMode.dark : ThemeMode.system,
+          themeMode: settings.isDarkMode ? ThemeMode.dark : ThemeMode.light,
           home: const AuthScreen(),
         );
       },
