@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../providers/auth_provider.dart';
+import '../widgets/face_id_view.dart';
 import 'home_screen.dart';
 
 class AuthScreen extends ConsumerStatefulWidget {
@@ -13,6 +14,7 @@ class AuthScreen extends ConsumerStatefulWidget {
 class _AuthScreenState extends ConsumerState<AuthScreen> {
   final TextEditingController _pinController = TextEditingController();
   bool _isLoading = false;
+  bool _showAnimation = false;
 
   void _submit() async {
     final status = ref.read(authProvider).status;
@@ -28,12 +30,15 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     setState(() => _isLoading = true);
 
     if (status == AuthStatus.setupRequired) {
+      setState(() => _showAnimation = true);
       await ref.read(authProvider.notifier).setupPin(pin);
     } else if (status == AuthStatus.locked) {
+      setState(() => _showAnimation = true);
       final success = await ref
           .read(authProvider.notifier)
           .authenticateWithPin(pin);
       if (!success) {
+        setState(() => _showAnimation = false);
         ScaffoldMessenger.of(
           context,
         ).showSnackBar(const SnackBar(content: Text('Incorrect PIN')));
@@ -44,6 +49,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
   }
 
   void _tryBiometric() async {
+    setState(() => _showAnimation = true);
     final success = await ref
         .read(authProvider.notifier)
         .authenticateWithBiometrics();
@@ -51,6 +57,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Authenticated with Biometrics')),
       );
+    } else if (mounted) {
+      setState(() => _showAnimation = false);
     }
   }
 
@@ -59,6 +67,21 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     final authState = ref.watch(authProvider);
 
     if (authState.status == AuthStatus.authenticated) {
+      if (_showAnimation) {
+        return Scaffold(
+          body: Center(
+            child: FaceIDView(
+              onAnimationComplete: () {
+                if (mounted) {
+                  setState(() {
+                    _showAnimation = false;
+                  });
+                }
+              },
+            ),
+          ),
+        );
+      }
       return const HomeScreen(); // Or we can route, but using Consumer Widget directly works cleanly.
     }
 

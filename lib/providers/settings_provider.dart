@@ -28,11 +28,15 @@ class SettingsProvider extends StateNotifier<SettingsState> {
 
   Future<void> _loadSettings() async {
     final bioEnabled = await SecureStorageService.isBiometricsEnabled();
-    state = state.copyWith(isBiometricsEnabled: bioEnabled);
-    // Dark mode could be saved in SharedPreferences or Hive. For simplicity we default to false or system.
+    final darkEnabled = await SecureStorageService.isDarkModeEnabled();
+    state = state.copyWith(
+      isBiometricsEnabled: bioEnabled,
+      isDarkMode: darkEnabled,
+    );
   }
 
-  void toggleDarkMode(bool isDark) {
+  Future<void> toggleDarkMode(bool isDark) async {
+    await SecureStorageService.setDarkModeEnabled(isDark);
     state = state.copyWith(isDarkMode: isDark);
   }
 

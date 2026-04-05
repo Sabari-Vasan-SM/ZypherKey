@@ -2,15 +2,73 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../providers/settings_provider.dart';
+import '../../providers/auth_provider.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
   Future<void> _launchUrl() async {
-    final Uri _url = Uri.parse('https://portfolio.vasan.tech/');
-    if (!await launchUrl(_url)) {
-      throw Exception('Could not launch $_url');
+    final Uri url = Uri.parse('https://portfolio.vasan.tech/');
+    if (!await launchUrl(url)) {
+      throw Exception('Could not launch $url');
     }
+  }
+
+  void _showChangePinDialog(BuildContext context, WidgetRef ref) {
+    final currentPinCtrl = TextEditingController();
+    final newPinCtrl = TextEditingController();
+
+    showDialog(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          title: const Text('Change PIN'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: currentPinCtrl,
+                decoration: const InputDecoration(labelText: 'Current PIN'),
+                keyboardType: TextInputType.number,
+                obscureText: true,
+                maxLength: 4,
+              ),
+              TextField(
+                controller: newPinCtrl,
+                decoration: const InputDecoration(labelText: 'New PIN'),
+                keyboardType: TextInputType.number,
+                obscureText: true,
+                maxLength: 4,
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () async {
+                final success = await ref
+                    .read(authProvider.notifier)
+                    .changePin(currentPinCtrl.text, newPinCtrl.text);
+                Navigator.pop(context);
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      success
+                          ? 'PIN changed successfully.'
+                          : 'Failed to change PIN. Verify your current PIN.',
+                    ),
+                  ),
+                );
+              },
+              child: const Text('Update'),
+            ),
+          ],
+        );
+      },
+    );
   }
 
   @override
@@ -37,9 +95,7 @@ class SettingsScreen extends ConsumerWidget {
           ),
           ListTile(
             title: const Text('Change PIN'),
-            onTap: () {
-              // Dialog to change PIN
-            },
+            onTap: () => _showChangePinDialog(context, ref),
           ),
           const Divider(),
           ListTile(
@@ -52,7 +108,7 @@ class SettingsScreen extends ConsumerWidget {
           const Padding(
             padding: EdgeInsets.all(16.0),
             child: Text(
-              'App Version: 1.1',
+              'App Version: 1.2',
               style: TextStyle(color: Colors.grey),
               textAlign: TextAlign.center,
             ),

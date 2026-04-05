@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../data/local/secure_storage_service.dart';
+import '../data/local/hive_service.dart';
 import 'package:local_auth/local_auth.dart';
 
 final authProvider = StateNotifierProvider<AuthProvider, AuthState>((ref) {
@@ -33,6 +34,10 @@ class AuthProvider extends StateNotifier<AuthState> {
   }
 
   Future<void> _initAuth() async {
+    // Initialize expensive DB and secure storage reads in the background
+    // instead of blocking the app main() execution
+    await HiveService.init();
+
     final pin = await SecureStorageService.getAuthPin();
     bool canCheckBiometrics = await _localAuth.canCheckBiometrics;
 
@@ -60,6 +65,15 @@ class AuthProvider extends StateNotifier<AuthState> {
     final savedPin = await SecureStorageService.getAuthPin();
     if (savedPin == pin) {
       state = state.copyWith(status: AuthStatus.authenticated);
+      return true;
+    }
+    return false;
+  }
+
+  Future<bool> changePin(String currentPin, String newPin) async {
+    final savedPin = await SecureStorageService.getAuthPin();
+    if (savedPin == currentPin && newPin.length >= 4) {
+      await SecureStorageService.saveAuthPin(newPin);
       return true;
     }
     return false;
