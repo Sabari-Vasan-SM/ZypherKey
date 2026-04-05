@@ -7,6 +7,7 @@ class SecureStorageService {
   static const String _keyOfEncryptionKey = 'hive_encryption_key';
   static const String _authPinKey = 'auth_pin';
   static const String _biometricEnableKey = 'biometric_enabled';
+  static const String _darkModeEnableKey = 'dark_mode_enabled';
 
   /// Get or create the Hive encryption key.
   static Future<List<int>> getHiveKey() async {
@@ -36,6 +37,15 @@ class SecureStorageService {
 
   static Future<bool> isBiometricsEnabled() async {
     String? val = await _storage.read(key: _biometricEnableKey);
+    return val == 'true';
+  }
+
+  static Future<void> setDarkModeEnabled(bool enabled) async {
+    await _storage.write(key: _darkModeEnableKey, value: enabled.toString());
+  }
+
+  static Future<bool> isDarkModeEnabled() async {
+    String? val = await _storage.read(key: _darkModeEnableKey);
     return val == 'true';
   }
 }
